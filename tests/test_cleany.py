@@ -151,3 +151,26 @@ def test_policy_task_without_history():
     from cleany.schedule import Policy, cadences
     cads = cadences([], {"washing_machine_filter": Policy(days=90)})
     assert [(c.key, c.days, c.last_done) for c in cads] == [("washing_machine_filter", 90, None)]
+
+
+def test_supplies():
+    from cleany.supplies import build_supplies, find_supply_mentions
+    text = """\
+[01/03/26, 17:00:00] Pulizie: Serve da comprare i guanti e il Viakal
+[03/03/26, 16:00:00] Pulizie: Al Unes 5, ho preso anche i guanti
+[10/03/26, 16:00:00] Pulizie: Serve da portare su acido citrico
+[11/03/26, 16:00:00] Pulizie: Lo swiffer da portare in cantina ?
+[05/05/26, 16:00:00] Pulizie: Serve da comprare i guanti
+[06/05/26, 09:00:00] Mamma: Ho comprato i guanti
+"""
+    chat = parse_text(text, title="T")
+    ms = find_supply_mentions(chat.messages, "Pulizie", Config())
+    kinds = {(m.product, m.kind) for m in ms}
+    assert ("Guanti", "esaurito") in kinds and ("Guanti", "comprato") in kinds
+    assert ("Acido citrico", "da_portare") in kinds and ("Swiffer", "da_portare") not in kinds
+    _, summ = build_supplies(ms, date(2026, 6, 1))
+    g = next(s for s in summ if s.product == "Guanti")
+    assert (g.run_outs, g.intervals, g.bought_by_cleaner, g.bought_by_household) == (2, [65], 1, 1)
+    assert g.status.startswith("ok")
+    v = next(s for s in summ if s.product == "Viakal")
+    assert v.status.startswith("da verificare")

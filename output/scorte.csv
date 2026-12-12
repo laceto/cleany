@@ -1,0 +1,13 @@
+prodotto,messaggi,esaurimenti,giorni_tra_esaurimenti,mediana_giorni,primo_esaurimento,ultimo_esaurimento,ultimo_rifornimento,rifornito_da,acquisti_collaboratrice,acquisti_famiglia,stato,prossimo_esaurimento_stimato,scorta_consigliata,note
+Acido citrico,14,6,43 52 66 50 53,52,09/10/2025,30/06/2026,23/07/2026,famiglia (Fiore cuore amore passione cuore amore passione),0,2,ok: rifornito da famiglia (Fiore cuore amore passione cuore amore passione) il 02/07/2026; data stimata di esaurimento già passata senza nuove segnalazioni,21/08/2026,2 di riserva,
+Viakal,13,6,115 61 20 66 82,66,03/11/2025,13/10/2026,26/07/2026,famiglia (Fiore cuore amore passione cuore amore passione),0,1,da verificare: nessun acquisto confermato in chat,18/12/2026,2 di riserva,"Quanto riuscite comprate il Viakal quello normale , perché questo che avete presso non è così forte come quello , lo userò anche questo ma quando ce tanto calcare mi serve quello"
+Guanti,10,5,69 148 55 131,100,05/09/2025,13/10/2026,02/02/2026,collaboratrice (Valeria Pulizie),1,0,"acquisto annunciato, non confermato in chat",21/01/2027,1 di riserva,
+Detersivo pavimenti,7,3,190 112,151,13/11/2025,11/09/2026,03/11/2026,collaboratrice (Valeria Pulizie),2,0,ok: rifornito da collaboratrice (Valeria Pulizie) il 03/11/2026,09/02/2027,1 di riserva,
+Swiffer,5,3,19 216,117.5,05/09/2025,28/04/2026,30/04/2026,famiglia (Fiore cuore amore passione cuore amore passione),0,1,ok: rifornito da famiglia (Fiore cuore amore passione cuore amore passione) il 30/04/2026; data stimata di esaurimento già passata senza nuove segnalazioni,24/08/2026,1 di riserva,
+Detersivo lavatrice,4,3,130 79,104.5,20/02/2026,17/09/2026,,,0,0,da verificare: nessun acquisto confermato in chat,30/12/2026,1 di riserva,
+Sacchetti plastica,5,2,67,67,02/02/2026,10/04/2026,17/07/2026,collaboratrice (Valeria Pulizie),3,0,ok: rifornito da collaboratrice (Valeria Pulizie) il 13/04/2026; data stimata di esaurimento già passata senza nuove segnalazioni,16/06/2026,2 di riserva,
+Ammorbidente,7,1,,,28/11/2025,28/11/2025,,,0,0,da verificare: nessun acquisto confermato in chat,,1 di riserva,
+Secchio e mocio,3,1,,,17/09/2026,17/09/2026,,,0,0,da verificare: nessun acquisto confermato in chat,,1 di riserva,
+Sgrassatore,2,1,,,13/11/2025,13/11/2025,17/07/2026,collaboratrice (Valeria Pulizie),1,0,ok: rifornito da collaboratrice (Valeria Pulizie) il 17/07/2026,,1 di riserva,
+Candeggina,1,0,,,,,,,0,0,nessun esaurimento segnalato,,1 di riserva,
+Panni / stracci,1,0,,,,,15/11/2026,famiglia (Fiore cuore amore passione cuore amore passione),0,1,nessun esaurimento segnalato,,1 di riserva,

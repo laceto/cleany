@@ -213,6 +213,23 @@ def write_schedule(ex: Extraction, out: Path, start, end, max_per_visit: int = 2
     return paths
 
 
+def write_supplies(ex: Extraction, out: Path) -> dict[str, Path]:
+    d = lambda x: x.strftime("%d/%m/%Y") if x else ""  # noqa: E731
+    paths = {"scorte": out / "scorte.csv", "scorte_eventi": out / "scorte_eventi.csv"}
+    _write(paths["scorte"], ["prodotto", "messaggi", "esaurimenti", "giorni_tra_esaurimenti", "mediana_giorni",
+                             "primo_esaurimento", "ultimo_esaurimento", "ultimo_rifornimento", "rifornito_da",
+                             "acquisti_collaboratrice", "acquisti_famiglia", "stato", "prossimo_esaurimento_stimato",
+                             "scorta_consigliata", "note"],
+           ([s.product, s.messages, s.run_outs, " ".join(map(str, s.intervals)), s.median_interval,
+             d(s.first_run_out), d(s.last_run_out), d(s.last_purchase), s.last_purchase_by or "",
+             s.bought_by_cleaner, s.bought_by_household, s.status, d(s.next_run_out), s.recommended_stock,
+             " | ".join(s.notes)] for s in ex.supplies))
+    _write(paths["scorte_eventi"], ["data", "prodotto", "autore", "tipo", "testo"],
+           ([m.message.timestamp.strftime("%d/%m/%Y %H:%M"), m.product, m.author, m.kind, " ".join(m.text.split())]
+            for m in sorted(ex.supply_mentions, key=lambda m: m.message.timestamp)))
+    return paths
+
+
 def write_all(ex: Extraction, outdir: str | Path, schedule_from=None, schedule_until=None) -> dict[str, Path]:
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
@@ -230,6 +247,7 @@ def write_all(ex: Extraction, outdir: str | Path, schedule_from=None, schedule_u
     paths["extraordinary"] = out / "extraordinary_tasks.csv"
     paths["extraordinary_summary"] = out / "extraordinary_summary.csv"
     paths["extraordinary_mentions"] = out / "extraordinary_mentions.csv"
+    paths |= write_supplies(ex, out)
     if schedule_from and schedule_until:
         paths |= write_schedule(ex, out, schedule_from, schedule_until)
     paths["calendar_html"].write_text(render_html(ex), encoding="utf-8")

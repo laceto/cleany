@@ -42,6 +42,8 @@ write_all(ex, "output/")
 | `extraordinary_mentions.csv` | message mentioning such a job | visit_date, task, author, kind (request / done / partial/deferred / remark) |
 | `schedule.csv` / `.md` / `.ics`, `programma_straordinari.md` | future due date | forward plan for extraordinary jobs: date, weekday, task, cadence, original target, overdue flag |
 | `schedule_cadences.csv` | extraordinary task type | cadence used (days), basis (observed median or policy), season, last occurrence, rationale |
+| `scorte.csv` | cleaning supply | times it ran out, days between run-outs, last restock and by whom, purchases by cleaner/household, status, estimated next run-out, recommended spare stock, preference notes |
+| `scorte_eventi.csv` | message about a supply | date, product, author, type (`esaurito`, `da_portare`, `comprato`, `previsto`, `altro`), text |
 | `calendar.html` | — | self-contained month calendar; click a day for hours, money and all tasks; filter by category |
 | `calendar.ics` | visit | import into Google/Apple Calendar |
 
@@ -82,6 +84,10 @@ write_all(ex, "output/")
   overdue jobs are spread over the first visits. Jobs with no history are staggered across their first cycle.
   `CADENCE_POLICY` also holds suggested jobs that never appear in the chat (oven, hood filters, descaling, …).
   The Italian version of the plan is `programma_straordinari.md`, and `schedule.csv` has a `task_it` column.
+* **Supplies** (`supplies.py`): detects cleaning products (acido citrico, Viakal, guanti, detergents, bin bags, swiffer,
+  mop and bucket, …) in messages such as "serve da comprare…", "è finito…", "serve da portare su…" and
+  "ho preso anche…". Clause-level parsing separates "ho preso X" from "serve Y" in the same message. Run-out
+  mentions within 14 days form one event, and a later purchase closes it. Output columns are in Italian.
 * **House manual** (`manual.py`): splits messages into single instructions and keeps the procedural ones
   (temperatures, minutes, programmes, "attenta", "sempre", …). Near-duplicates are merged and counted.
 
