@@ -47,6 +47,28 @@ write_all(ex, "output/")
 | `calendar.html` | — | self-contained month calendar; click a day for hours, money and all tasks; filter by category |
 | `calendar.ics` | visit | import into Google/Apple Calendar |
 
+## Shared Google Calendar
+
+`cleany-gcal` publishes the extraordinary-task plan (`output/schedule.csv`) to a Google Calendar shared with
+several people. It creates (or reuses) a secondary calendar, shares it, and adds one all-day event per visit day
+that lists the jobs. The events don't block time and come with an 18:00 reminder the day before. Event ids are
+derived from the date, so re-running updates events instead of duplicating them.
+
+```bash
+pip install -e ".[gcal]"
+cleany-gcal --dry-run --email a@example.com --email b@example.com --email c@example.com   # preview
+cleany-gcal --credentials client_secret.json --from 2027-01-01 \
+            --email a@example.com --email b@example.com --email c@example.com
+```
+
+Writing to Google Calendar needs **OAuth** or a **service account**: an API key alone only reads public data.
+* OAuth client (Desktop app) from Google Cloud Console → APIs & Services → Credentials, with the Calendar API
+  enabled. A browser opens once to sign in, and the token is cached in `token.json`. The calendar belongs to
+  whoever signs in.
+* Service account key: the calendar belongs to the service account and is shared with the e-mails.
+
+Options: `--name`, `--role reader|writer|owner`, `--tz`, `--until`, `--reminder-minutes` (-1 = none), `--no-notify`.
+
 ## How it works
 
 * **Parsing** (`parser.py`): handles multi-line messages, omitted media, edited/deleted markers and the invisible

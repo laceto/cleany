@@ -5,3 +5,8 @@ __pycache__/
 build/
 dist/
 .venv/
+
+token.json
+client_secret*.json
+*service-account*.json
+credentials*.json
