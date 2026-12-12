@@ -12,9 +12,11 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest"]
+gcal = ["google-auth>=2.20", "google-auth-oauthlib>=1.0", "requests>=2.28"]
 
 [project.scripts]
 cleany = "cleany.cli:main"
+cleany-gcal = "cleany.gcal:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

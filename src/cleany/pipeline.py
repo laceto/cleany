@@ -11,6 +11,7 @@ from .extraordinary import Episode, Mention, TypeSummary, build_episodes, find_m
 from .manual import ManualEntry, build_manual
 from .parser import Chat, parse_export
 from .shopping import ShoppingItem, build_shopping
+from .supplies import RunOut, SupplyMention, SupplySummary, build_supplies, find_supply_mentions
 from .tasks import Task, assign_tasks
 from .visits import LedgerEntry, Visit, build_visits, detect_cleaner
 
@@ -30,6 +31,9 @@ class Extraction:
     extra_mentions: list[Mention] = field(default_factory=list)
     extra_episodes: list[Episode] = field(default_factory=list)
     extra_summary: list[TypeSummary] = field(default_factory=list)
+    supply_mentions: list[SupplyMention] = field(default_factory=list)
+    supply_runouts: list[RunOut] = field(default_factory=list)
+    supplies: list[SupplySummary] = field(default_factory=list)
 
 
 def extract_chat(chat: Chat, config: Config | None = None) -> Extraction:
@@ -44,8 +48,10 @@ def extract_chat(chat: Chat, config: Config | None = None) -> Extraction:
     mentions = find_mentions(msgs, visits, cleaner, config)
     episodes = build_episodes(mentions)
     end = max(m.date for m in msgs)
+    smentions = find_supply_mentions(msgs, cleaner, config)
+    runouts, supplies = build_supplies(smentions, end)
     return Extraction(chat, cleaner, household, visits, ledger, tasks, shopping, manual, planned, config,
-                      mentions, episodes, summarize(episodes, end))
+                      mentions, episodes, summarize(episodes, end), smentions, runouts, supplies)
 
 
 def extract(path: str | Path, config: Config | None = None) -> Extraction:

@@ -151,3 +151,74 @@ def test_policy_task_without_history():
     from cleany.schedule import Policy, cadences
     cads = cadences([], {"washing_machine_filter": Policy(days=90)})
     assert [(c.key, c.days, c.last_done) for c in cads] == [("washing_machine_filter", 90, None)]
+
+
+def test_supplies():
+    from cleany.supplies import build_supplies, find_supply_mentions
+    text = """\
+[01/03/26, 17:00:00] Pulizie: Serve da comprare i guanti e il Viakal
+[03/03/26, 16:00:00] Pulizie: Al Unes 5, ho preso anche i guanti
+[10/03/26, 16:00:00] Pulizie: Serve da portare su acido citrico
+[11/03/26, 16:00:00] Pulizie: Lo swiffer da portare in cantina ?
+[05/05/26, 16:00:00] Pulizie: Serve da comprare i guanti
+[06/05/26, 09:00:00] Mamma: Ho comprato i guanti
+"""
+    chat = parse_text(text, title="T")
+    ms = find_supply_mentions(chat.messages, "Pulizie", Config())
+    kinds = {(m.product, m.kind) for m in ms}
+    assert ("Guanti", "esaurito") in kinds and ("Guanti", "comprato") in kinds
+    assert ("Acido citrico", "da_portare") in kinds and ("Swiffer", "da_portare") not in kinds
+    _, summ = build_supplies(ms, date(2026, 6, 1))
+    g = next(s for s in summ if s.product == "Guanti")
+    assert (g.run_outs, g.intervals, g.bought_by_cleaner, g.bought_by_household) == (2, [65], 1, 1)
+    assert g.status.startswith("ok")
+    v = next(s for s in summ if s.product == "Viakal")
+    assert v.status.startswith("da verificare")
+
+
+def test_gcal_publish_is_idempotent(tmp_path):
+    from cleany.gcal import GoogleCalendar, events_from_schedule_csv, publish
+    sched = tmp_path / "schedule.csv"
+    sched.write_text("date,weekday,task,task_it,weight\n"
+                     "2026-12-01,Tue,Rugs,Tappeti,1.0\n"
+                     "2027-01-05,Tue,Doors,Porte,1.0\n2027-01-05,Tue,Bins,Pattumiere,0.5\n"
+                     "2027-01-07,Thu,Oven,Forno,1.0\n", encoding="utf-8")
+    evs = events_from_schedule_csv(sched, date(2027, 1, 1))
+    assert [e.date for e in evs] == [date(2027, 1, 5), date(2027, 1, 7)]
+    assert evs[0].summary.endswith("2 lavori") and "• Pattumiere (breve)" in evs[0].description
+    assert evs[0].event_id == "cl20270105"
+
+    class R:
+        def __init__(self, code, data=None):
+            self.status_code, self._d, self.text = code, data or {}, ""
+        def json(self):
+            return self._d
+        def raise_for_status(self):
+            assert self.status_code < 400, self.status_code
+
+    class FakeSession:
+        def __init__(self):
+            self.cals, self.events, self.acl = {}, {}, []
+        def request(self, method, url, params=None, json=None):
+            if url.endswith("/users/me/calendarList"):
+                return R(200, {"items": [{"id": k, "summary": v} for k, v in self.cals.items()]})
+            if method == "POST" and url.endswith("/calendars"):
+                self.cals["cal1"] = json["summary"]
+                return R(200, {"id": "cal1"})
+            if url.endswith("/acl"):
+                self.acl.append(json["scope"]["value"])
+                return R(200, {"id": "user:" + json["scope"]["value"]})
+            eid = url.rsplit("/", 1)[-1]
+            if method == "GET":
+                return R(200, self.events[eid]) if eid in self.events else R(404)
+            if method in ("POST", "PUT"):
+                self.events[json["id"]] = json
+                return R(200, json)
+            raise AssertionError((method, url))
+
+    fs = FakeSession()
+    cal = GoogleCalendar(fs, pause=0)
+    out = publish(cal, "Pulizie", ["a@x.it", "b@x.it", "c@x.it"], evs, log=lambda *_: None)
+    assert out["created"] == 2 and fs.acl == ["a@x.it", "b@x.it", "c@x.it"]
+    out = publish(cal, "Pulizie", [], evs, log=lambda *_: None)
+    assert (out["calendar_id"], out["created"], out["unchanged"]) == ("cal1", 0, 2)
