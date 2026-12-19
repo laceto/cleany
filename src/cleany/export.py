@@ -200,6 +200,55 @@ def write_schedule(ex: Extraction, out: Path, start, end, max_per_visit: int = 2
     paths["schedule_it"] = out / "programma_straordinari.md"
     paths["schedule_it"].write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # One row per task: history from the chat, how often, next date
+    import statistics
+    stato_it = {"done": "fatto", "partially": "in parte", "requested": "richiesto"}
+    eps: dict[str, list] = {}
+    for e in ex.extra_episodes:
+        eps.setdefault(e.type_key, []).append(e)
+    dmy = lambda x: x.strftime("%d/%m/%Y") if x else ""  # noqa: E731
+    def motivo(c, es) -> str:
+        if c.on_demand:
+            return "lavoro occasionale: si fa quando serve"
+        gaps = [e.days_since_previous for e in es if e.days_since_previous is not None]
+        med = statistics.median(gaps) if gaps else None
+        if c.source.startswith("median") or (med and abs(med - c.days) <= 0.1 * c.days):
+            return "frequenza ricavata dallo storico della chat (mediana degli intervalli)"
+        if c.season and es:
+            return "lavoro stagionale: intervallo osservato nella stagione, solo nei mesi indicati"
+        if es:
+            return "storico poco indicativo (pochi casi o un unico progetto): frequenza scelta"
+        if c.season:
+            return "suggerito: lavoro stagionale"
+        return "suggerito: mai richiesto in chat"
+
+    rows = []
+    for c in sorted(cads, key=lambda c: (c.on_demand, c.days or 0, it(c.key, c.label))):
+        es = sorted(eps.get(c.key, []), key=lambda e: e.date)
+        gaps = [e.days_since_previous for e in es if e.days_since_previous is not None]
+        mine = [i for i in items if i.key == c.key]
+        nxt = mine[0].date if mine else None
+        if c.on_demand:
+            freq = "quando serve"
+        else:
+            freq = f"ogni {c.days} giorni" + (" (solo " + ", ".join(stag.get(m, str(m)) for m in c.season) + ")"
+                                             if c.season else "")
+        rows.append([
+            it(c.key, c.label), len(es), sum(e.status.startswith("done") for e in es),
+            "; ".join(f"{dmy(e.date)} ({next((v for k, v in stato_it.items() if e.status.startswith(k)), e.status)})"
+                      for e in es),
+            dmy(es[-1].date) if es else "", " ".join(map(str, gaps)),
+            statistics.median(gaps) if gaps else None,
+            c.days, freq, "storico chat" if es else "suggerito", peso.get(weight.get(c.key, 1.0), ""),
+            dmy(nxt), (nxt - start).days if nxt else None,
+            "sì" if mine and mine[0].overdue_at_start else "", len(mine), motivo(c, es),
+        ])
+    paths["lavori"] = out / "lavori_straordinari.csv"
+    _write(paths["lavori"], ["lavoro", "volte_in_chat", "volte_fatto_confermato", "storico_date", "ultima_volta",
+                             "giorni_tra_volte_storico", "mediana_giorni_storico", "frequenza_giorni", "frequenza",
+                             "base", "peso", "prossima_data", "giorni_alla_prossima", "in_ritardo",
+                             f"volte_programmate_fino_al_{end:%d_%m_%Y}", "motivazione"], rows)
+
     now = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//cleany//extraordinary schedule//EN", "CALSCALE:GREGORIAN",
            "X-WR-CALNAME:Extraordinary cleaning"]
